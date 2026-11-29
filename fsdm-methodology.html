@@ -195,6 +195,89 @@ r_j^{\mathrm{new}}=r_j+\sum_i d_{ij}.
 \]</span></p>
 <p>The defaults are a 0.01% tolerance and up to 100 propagation passes per increment. A pass that leaves the open interval (0, 100) raises an error. If an increment reaches the iteration limit without meeting the tolerance, the solver records it as unconverged and carries its last state forward. Check every increment’s convergence flag before interpreting final values.</p>
 </section>
+<section id="worked-example-two-drivers-and-a-feedback-loop" class="level2">
+<h2 class="anchored" data-anchor-id="worked-example-two-drivers-and-a-feedback-loop">Worked example: two drivers and a feedback loop</h2>
+<p>Use three concepts on the internal scale. Start A at 20, B at 40, and C at 50. In one linear increment, drive A to 40 and B to 50. C has no target. The links are A → C (+0.50), B → C (−0.60), and C → A (+0.20).</p>
+<p>The direct intervention changes the states to (40, 50, 50). A uses <span class="math inline">\(\frac{20}{(100-20)}=0.25\)</span> of its upward headroom, and B uses <span class="math inline">\(\frac{10}{(100-40)}=\frac{1}{6}\)</span>. On the first propagation pass, A contributes <span class="math inline">\(0.50(0.25)(100-50)=6.25\)</span> points to C. B contributes <span class="math inline">\(-0.60(1/6)(50)=-5.00\)</span> points. Their sum moves C from 50 to 51.25. Since C had no direct intervention, it sends no effect back to A on this pass.</p>
+<p>On the second pass, C’s increase feeds back to A. C used <span class="math inline">\(\frac{1.25}{(100-50)}=0.025\)</span> of its upward headroom, so A gains <span class="math inline">\(0.20(0.025)(100-40)=0.30\)</span> points. On the third pass, A’s additional increase moves C by another <span class="math inline">\(0.50\left[\frac{0.30}{\left(100-40\right)}\right](100-51.25)=0.121875\)</span> points. B sends no further effect because its value has stayed at 50 since the direct intervention.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th style="text-align: right;">A</th>
+<th style="text-align: right;">B</th>
+<th style="text-align: right;">C</th>
+<th style="text-align: right;">Maximum relative change (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Baseline</td>
+<td style="text-align: right;">20.00000</td>
+<td style="text-align: right;">40.00000</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr class="even">
+<td>Direct intervention</td>
+<td style="text-align: right;">40.00000</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr class="odd">
+<td>Pass 1</td>
+<td style="text-align: right;">40.00000</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">51.25000</td>
+<td style="text-align: right;">2.50000</td>
+</tr>
+<tr class="even">
+<td>Pass 2</td>
+<td style="text-align: right;">40.30000</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">51.25000</td>
+<td style="text-align: right;">0.75000</td>
+</tr>
+<tr class="odd">
+<td>Pass 3</td>
+<td style="text-align: right;">40.30000</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">51.37188</td>
+<td style="text-align: right;">0.23780</td>
+</tr>
+<tr class="even">
+<td>Pass 4</td>
+<td style="text-align: right;">40.32985</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">51.37188</td>
+<td style="text-align: right;">0.07407</td>
+</tr>
+<tr class="odd">
+<td>Pass 5</td>
+<td style="text-align: right;">40.32985</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">51.38403</td>
+<td style="text-align: right;">0.02366</td>
+</tr>
+<tr class="even">
+<td>Pass 6</td>
+<td style="text-align: right;">40.33283</td>
+<td style="text-align: right;">50.00000</td>
+<td style="text-align: right;">51.38403</td>
+<td style="text-align: right;">0.00740</td>
+</tr>
+</tbody>
+</table>
+<p>The solver reports convergence after pass 6 because 0.00740% is below the 0.01% tolerance. The increment endpoint is approximately (40.33283, 50, 51.38403). A finishes about 0.333 points above its target because it receives feedback from C.</p>
+</section>
 <section id="relationship-to-the-slide" class="level2">
 <h2 class="anchored" data-anchor-id="relationship-to-the-slide">Relationship to the slide</h2>
 <p>The slide presents a multiplicative variant with explicit causal and receiving sensitivity factors. Gregor’s executable R code uses additive aggregation and computes level-dependent effects through the source normalization and receiver headroom described above. A +20% and a +30% receiver effect combine to +50% under the additive rule. Compounding the two factors gives +56% before applying any separate receiver sensitivity.</p>
